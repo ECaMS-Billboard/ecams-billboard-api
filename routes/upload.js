@@ -124,6 +124,7 @@ router.post(
         expiresAt = Date.now() + 70 * 24 * 60 * 60 * 1000
       } = req.body;
 
+      const addToCalendar = req.body.addToCalendar === 'true';
       let parsedExpiry;
 
       if (typeof expiresAt === 'number') {
@@ -205,6 +206,7 @@ if (eventDate) {
             notes,
             email,
             eventDate: parsedEventDate,
+            addToCalendar,
             approved: false,
             approvedBy: '',
             displayOrder: 0,
@@ -217,6 +219,7 @@ if (eventDate) {
             metadata: {
               description,
               notes,
+              addToCalendar,
               email,
               eventDate: parsedEventDate,
               approved: false,
