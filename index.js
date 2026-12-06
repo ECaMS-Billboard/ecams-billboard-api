@@ -14,6 +14,7 @@ import fs from 'fs';
 import { Readable } from 'stream';
 import cron from 'node-cron';
 import bracketRoutes from './routes/bracket.js';
+import calendarRoutes from './routes/calendar.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,6 +40,7 @@ app.use(express.static(path.join(__dirname, 'static')));
 // Include JSON middleware (for /login)
 app.use(express.json());
 app.use('/api/bracket', bracketRoutes);
+app.use('/api/calendar', calendarRoutes);
 
 // Session setup for authentication
 app.use(session({

@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECaMS Calendar Admin</title>
+
+    <style>
+        body {
+            background: #111;
+            color: #eee;
+            font-family: Arial, sans-serif;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #ef4444;
+        }
+
+        .panel {
+            background: #222;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 6px;
+            border: none;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            background: #333;
+            color: white;
+        }
+
+        button {
+            cursor: pointer;
+            background: #dc2626;
+            color: white;
+        }
+
+        button:hover {
+            background: #b91c1c;
+        }
+
+        .event {
+            background: #333;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+
+        .event button {
+            margin-right: 8px;
+        }
+
+        #message {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>ECaMS Calendar Admin</h1>
+
+    <div class="panel">
+        <h2>Add Calendar Event</h2>
+
+        <form id="eventForm">
+            <input
+                type="text"
+                id="eventTitle"
+                placeholder="Event title"
+                required
+            >
+
+            <input
+                type="date"
+                id="eventDate"
+                required
+            >
+
+            <button type="submit">Add Event</button>
+        </form>
+
+        <div id="message"></div>
+    </div>
+
+    <div class="panel">
+        <h2>Existing Events</h2>
+        <div id="eventList">Loading events...</div>
+    </div>
+
+</div>
+
+<script>
+    const eventForm = document.getElementById("eventForm");
+    const eventTitle = document.getElementById("eventTitle");
+    const eventDate = document.getElementById("eventDate");
+    const eventList = document.getElementById("eventList");
+    const message = document.getElementById("message");
+
+    async function loadEvents() {
+        try {
+            const response = await fetch("/api/calendar", {
+                credentials: "include"
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to load events");
+            }
+
+            const events = await response.json();
+
+            eventList.innerHTML = "";
+
+            if (events.length === 0) {
+                eventList.textContent = "No calendar events yet.";
+                return;
+            }
+
+            events.forEach(event => {
+                const div = document.createElement("div");
+                div.className = "event";
+
+                const title = document.createElement("strong");
+                title.textContent = event.title;
+
+                const date = document.createElement("p");
+                date.textContent = event.date;
+
+                const editButton = document.createElement("button");
+                editButton.textContent = "Edit";
+                editButton.onclick = () => editEvent(event);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.textContent = "Delete";
+                deleteButton.onclick = () => deleteEvent(event);
+
+                div.appendChild(title);
+                div.appendChild(date);
+                div.appendChild(editButton);
+                div.appendChild(deleteButton);
+
+                eventList.appendChild(div);
+            });
+
+        } catch (error) {
+            eventList.textContent = error.message;
+        }
+    }
+
+    eventForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        try {
+            const response = await fetch("/api/calendar", {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: eventTitle.value,
+                    date: eventDate.value
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to add event");
+            }
+
+            message.textContent = "Event added successfully!";
+            eventForm.reset();
+            loadEvents();
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    });
+
+    async function editEvent(event) {
+        const newTitle = prompt("Enter event title:", event.title);
+
+        if (newTitle === null || !newTitle.trim()) {
+            return;
+        }
+
+        const newDate = prompt("Enter event date (YYYY-MM-DD):", event.date);
+
+        if (newDate === null || !newDate.trim()) {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/calendar/" + event._id, {
+                method: "PUT",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: newTitle,
+                    date: newDate
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to update event");
+            }
+
+            message.textContent = "Event updated!";
+            loadEvents();
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    }
+
+    async function deleteEvent(event) {
+        if (!confirm("Delete '" + event.title + "'?")) {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/calendar/" + event._id, {
+                method: "DELETE",
+                credentials: "include"
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to delete event");
+            }
+
+            message.textContent = "Event deleted!";
+            loadEvents();
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    }
+
+    loadEvents();
+</script>
+
+</body>
+</html>
