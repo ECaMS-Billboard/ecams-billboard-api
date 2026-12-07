@@ -10,7 +10,7 @@ and upload/submission date tracking.
 import express from 'express';
 import multer from 'multer';
 import { Readable } from 'stream';
-import { sendEmail } from '../routes/email.js';
+import { sendEmail } from './email.js';
 
 
 const router = express.Router();
