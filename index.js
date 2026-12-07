@@ -15,6 +15,7 @@ import { Readable } from 'stream';
 import cron from 'node-cron';
 import bracketRoutes from './routes/bracket.js';
 import calendarRoutes from './routes/calendar.js';
+import { sendEmail } from './routes/email.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
