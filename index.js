@@ -270,7 +270,7 @@ app.get('/bracket', isAuthenticated, (req, res) => {
     res.sendFile(path.join(__dirname, 'static', 'bracket.html'));
 });
 
-app.get('/calendar', (req, res) => {
+app.get('/calendar', isAuthenticated, (req, res) => {
     res.sendFile(path.join(__dirname,'static', 'calendar.html'));
 });
 
