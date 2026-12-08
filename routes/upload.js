@@ -10,6 +10,7 @@ and upload/submission date tracking.
 import express from 'express';
 import multer from 'multer';
 import { Readable } from 'stream';
+import { sendEmail } from './email.js';
 
 
 const router = express.Router();
@@ -124,6 +125,15 @@ router.post(
         expiresAt = Date.now() + 70 * 24 * 60 * 60 * 1000
       } = req.body;
 
+      const uploaderEmail = String(email).trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(uploaderEmail)) {
+    return res.status(400).json({
+        error: 'A valid email address is required.'
+    });
+      }
+
+      const addToCalendar = req.body.addToCalendar === 'true';
       let parsedExpiry;
 
       if (typeof expiresAt === 'number') {
@@ -203,13 +213,54 @@ if (eventDate) {
             description,
             department: 'N/A',
             notes,
-            email,
+            email: uploaderEmail,
             eventDate: parsedEventDate,
+            addToCalendar,
             approved: false,
             approvedBy: '',
             displayOrder: 0,
             expiresAt: parsedExpiry,
           });
+          // Send confirmation email to the uploader and notification to ECaMS
+          const emailResults = await Promise.allSettled([
+           sendEmail(
+          uploaderEmail,
+          'ECaMS Flyer Submission Received',
+          `Hello,
+
+          Your flyer "${finalFilename}" has been successfully submitted.
+
+          Your submission is currently pending administrator approval.
+
+          We will notify you when your flyer has been reviewed.
+
+          Thank you for submitting to ECaMS!`
+          ),
+
+        sendEmail(
+        process.env.ADMIN_EMAIL || 'ecamsbb@gmail.com',
+        'New ECaMS Flyer Submission - Approval Required',
+        `A new flyer has been submitted and is awaiting approval.
+
+        Filename: ${finalFilename}
+        Uploader Email: ${uploaderEmail}
+        Description: ${description || 'None'}
+        Notes: ${notes || 'None'}
+        Event Date: ${eventDate || 'Not provided'}
+        Submitted At: ${submittedAt.toLocaleString()}
+
+        Please log in to the ECaMS Billboard administration page to review this submission.`
+        )
+        ]);
+
+        emailResults.forEach((result, index) => {
+        if (result.status === 'rejected') {
+        console.error(
+            index === 0 ? 'Uploader email failed:' : 'Admin notification failed:',
+            result.reason
+        );
+    }
+});
 
           return res.status(201).json({
             file,
@@ -217,6 +268,7 @@ if (eventDate) {
             metadata: {
               description,
               notes,
+              addToCalendar,
               email,
               eventDate: parsedEventDate,
               approved: false,
