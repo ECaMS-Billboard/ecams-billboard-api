@@ -11,7 +11,7 @@
         "test:songs": "node --test test/songs.test.js"
     },
     "engines": {
-        "node": "20.x"
+        "node": "24.x"
     },
     "dependencies": {
         "cors": "^2.8.6",
@@ -21,7 +21,7 @@
         "mongoose": "^8.22.1",
         "multer": "^1.4.5-lts.1",
         "node-cron": "^4.2.1",
-        "nodemailer": "^10.1.7",
+        "nodemailer": "^10.6.4",
         "passport": "^0.7.0",
         "passport-google-oauth20": "^2.0.0"
     }

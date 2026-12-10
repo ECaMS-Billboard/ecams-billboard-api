@@ -13,6 +13,12 @@ import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import fs from 'fs';
 import { Readable } from 'stream';
 import cron from 'node-cron';
+<<<<<<< HEAD
+=======
+import bracketRoutes from './routes/bracket.js';
+import calendarRoutes from './routes/calendar.js';
+import { sendEmail } from './routes/email.js';
+>>>>>>> 608249058adefda3da192470b2224e103188d72e
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,6 +43,11 @@ app.use(express.static(path.join(__dirname, 'static')));
 
 // Include JSON middleware (for /login)
 app.use(express.json());
+<<<<<<< HEAD
+=======
+app.use('/api/bracket', bracketRoutes);
+app.use('/api/calendar', calendarRoutes);
+>>>>>>> 608249058adefda3da192470b2224e103188d72e
 
 // Session setup for authentication
 app.use(session({
@@ -165,6 +176,7 @@ const AllowedEmail = db.model(
     'AllowedEmails'
 );
 
+<<<<<<< HEAD
 
 
 
@@ -176,6 +188,14 @@ const AllowedEmail = db.model(
 
 import { createSongBracketRouter } from './routes/songBracket.js';
 app.use('/api/bracket', createSongBracketRouter());
+=======
+app.get("/api/node-version", (req, res) => {
+    res.json({
+        version: process.version,
+        platform: process.platform
+    });
+});
+>>>>>>> 608249058adefda3da192470b2224e103188d72e
 
 /* =========================
    SERVER
@@ -269,6 +289,10 @@ app.get('/admin', isAuthenticated, (req, res) => {
 
 app.get('/bracket', isAuthenticated, (req, res) => {
     res.sendFile(path.join(__dirname, 'static', 'bracket.html'));
+});
+
+app.get('/calendar', isAuthenticated, (req, res) => {
+    res.sendFile(path.join(__dirname,'static', 'calendar.html'));
 });
 
 
@@ -881,14 +905,28 @@ app.delete('/delete-slide-permanent/:id', isAuthenticated, async (req, res) => {
     }
 });
 
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> 608249058adefda3da192470b2224e103188d72e
 // This is for approving slides
 app.put('/approve-slide/:id', isAuthenticated, async (req, res) => {
     try {
         const { id } = req.params;
         const { approvedBy = '' } = req.body;
 
+        const fileId = new mongoose.Types.ObjectId(id);
+
+        // Find the slide before updating it
+        const slide = await db.collection('Slides').findOne({ fileId });
+
+        if (!slide) {
+            return res.status(404).json({ error: 'Slide not found' });
+        }
+
         const result = await db.collection('Slides').updateOne(
-            { fileId: new mongoose.Types.ObjectId(id) },
+            { fileId },
             {
                 $set: {
                     approved: true,
@@ -902,12 +940,31 @@ app.put('/approve-slide/:id', isAuthenticated, async (req, res) => {
             return res.status(404).json({ error: 'Slide not found' });
         }
 
+        // Send approval email to uploader
+        if (slide.email) {
+            try {
+                await sendEmail(
+                    slide.email,
+                    'Your ECaMS Flyer Has Been Approved!',
+                    `Hello,
+
+Your flyer "${slide.filename}" has been approved and is now eligible to appear on the ECaMS Billboard.
+
+Thank you for submitting to ECaMS!`
+                );
+            } catch (emailError) {
+                console.error('Approval email failed:', emailError);
+            }
+        }
+
         res.json({ message: 'Slide approved successfully' });
     } catch (err) {
         console.error('Failed to approve slide:', err);
         res.status(500).json({ error: 'Failed to approve slide' });
     }
 });
+
+
 
 // This is for declining slides
 app.put('/decline-slide/:id', isAuthenticated, async (req, res) => {
@@ -935,6 +992,27 @@ app.put('/decline-slide/:id', isAuthenticated, async (req, res) => {
         // Remove from active Slides
         await db.collection('Slides').deleteOne({ fileId });
 
+        // Send denial email to uploader
+        if (slide.email) {
+            try {
+                await sendEmail(
+                    slide.email,
+                    'Update on Your ECaMS Flyer Submission',
+                    `Hello,
+
+Unfortunately, your flyer "${slide.filename}" was not approved for the ECaMS Billboard.
+
+Reason: Admin declined submission.
+
+If you have questions, please contact the ECaMS team.
+
+Thank you for your submission.`
+                );
+            } catch (emailError) {
+                console.error('Denial email failed:', emailError);
+            }
+        }
+
         res.json({ message: 'Slide declined and archived successfully' });
 
     } catch (err) {
@@ -943,26 +1021,6 @@ app.put('/decline-slide/:id', isAuthenticated, async (req, res) => {
     }
 });
 
-app.put('/edit-department/:id', isAuthenticated, async (req, res) => {
-    const { id } = req.params;
-    const { department } = req.body;
-
-    try {
-        const result = await db.collection('Slides').updateOne(
-            { fileId: new mongoose.Types.ObjectId(id) },
-            { $set: { department: department } }
-        );
-
-        if (result.matchedCount === 0) {
-            return res.status(404).json({ error: 'Slide not found' });
-        }
-
-        res.json({ message: 'Department updated successfully' });
-    } catch (err) {
-        console.error('Failed to update department:', err);
-        res.status(500).json({ error: 'Failed to update department' });
-    }
-});
 
 
 app.put('/edit-expiry/:id', isAuthenticated, async (req, res) => {
