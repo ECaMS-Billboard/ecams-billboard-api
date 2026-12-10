@@ -13,12 +13,6 @@ import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import fs from 'fs';
 import { Readable } from 'stream';
 import cron from 'node-cron';
-<<<<<<< HEAD
-=======
-import bracketRoutes from './routes/bracket.js';
-import calendarRoutes from './routes/calendar.js';
-import { sendEmail } from './routes/email.js';
->>>>>>> 608249058adefda3da192470b2224e103188d72e
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,11 +37,6 @@ app.use(express.static(path.join(__dirname, 'static')));
 
 // Include JSON middleware (for /login)
 app.use(express.json());
-<<<<<<< HEAD
-=======
-app.use('/api/bracket', bracketRoutes);
-app.use('/api/calendar', calendarRoutes);
->>>>>>> 608249058adefda3da192470b2224e103188d72e
 
 // Session setup for authentication
 app.use(session({
@@ -176,7 +165,6 @@ const AllowedEmail = db.model(
     'AllowedEmails'
 );
 
-<<<<<<< HEAD
 
 
 
@@ -188,14 +176,6 @@ const AllowedEmail = db.model(
 
 import { createSongBracketRouter } from './routes/songBracket.js';
 app.use('/api/bracket', createSongBracketRouter());
-=======
-app.get("/api/node-version", (req, res) => {
-    res.json({
-        version: process.version,
-        platform: process.platform
-    });
-});
->>>>>>> 608249058adefda3da192470b2224e103188d72e
 
 /* =========================
    SERVER
@@ -905,11 +885,6 @@ app.delete('/delete-slide-permanent/:id', isAuthenticated, async (req, res) => {
     }
 });
 
-<<<<<<< HEAD
-=======
-
-
->>>>>>> 608249058adefda3da192470b2224e103188d72e
 // This is for approving slides
 app.put('/approve-slide/:id', isAuthenticated, async (req, res) => {
     try {
