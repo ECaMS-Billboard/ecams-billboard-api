@@ -7,7 +7,8 @@
     "type": "module",
     "author": "Microsoft",
     "scripts": {
-        "start": "node index.js"
+        "start": "node index.js",
+        "test:songs": "node --test test/songs.test.js"
     },
     "engines": {
         "node": "24.x"
@@ -24,4 +25,5 @@
         "passport": "^0.7.0",
         "passport-google-oauth20": "^2.0.0"
     }
+    
 }
