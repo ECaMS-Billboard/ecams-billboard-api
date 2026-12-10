@@ -174,7 +174,7 @@ const AllowedEmail = db.model(
    (replaces the old flower bracket; see routes/songBracket.js)
 ========================= */
 
-import { createSongBracketRouter } from './routes/songBracket.js';
+import { createSongBracketRouter } from './routes/bracket.js';
 app.use('/api/bracket', createSongBracketRouter());
 
 /* =========================
