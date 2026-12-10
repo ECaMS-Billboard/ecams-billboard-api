@@ -13,7 +13,6 @@ import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import fs from 'fs';
 import { Readable } from 'stream';
 import cron from 'node-cron';
-import bracketRoutes from './routes/bracket.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,7 +37,6 @@ app.use(express.static(path.join(__dirname, 'static')));
 
 // Include JSON middleware (for /login)
 app.use(express.json());
-app.use('/api/bracket', bracketRoutes);
 
 // Session setup for authentication
 app.use(session({
@@ -166,6 +164,18 @@ const AllowedEmail = db.model(
     }),
     'AllowedEmails'
 );
+
+
+
+
+
+/* =========================
+   SONG OF THE MONTH BRACKET
+   (replaces the old flower bracket; see routes/songBracket.js)
+========================= */
+
+import { createSongBracketRouter } from './routes/songBracket.js';
+app.use('/api/bracket', createSongBracketRouter());
 
 /* =========================
    SERVER
@@ -840,7 +850,6 @@ app.post('/restore-slide/:id', isAuthenticated, async (req, res) => {
     }
 });
 
-// Permanently delete an archived slide cannot be recovered via mongoDB, use with caution!  
 //cannot be undone, use with caution 
 app.delete('/delete-slide-permanent/:id', isAuthenticated, async (req, res) => {
     try {
@@ -862,7 +871,6 @@ app.delete('/delete-slide-permanent/:id', isAuthenticated, async (req, res) => {
             }
         }
 
-        // Remove from ArchivedSlides collection
         // Remove from DB
         await db.collection('ArchivedSlides').deleteOne({ fileId });
 
@@ -872,7 +880,6 @@ app.delete('/delete-slide-permanent/:id', isAuthenticated, async (req, res) => {
         res.status(500).json({ error: 'Failed to permanently delete slide', details: err.message });
     }
 });
-
 
 // This is for approving slides
 app.put('/approve-slide/:id', isAuthenticated, async (req, res) => {
