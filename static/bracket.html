@@ -1,835 +1,377 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ECaMS • Song of the Month</title>
+  <style>
+    :root{
+      --lu-red:#b11010;
+      --lu-red-dark:#920d0d;
+      --ink:#111315;
+      --line:#e6e7ea;
+      --muted:#6b7280
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:#f6f7f9;
+      color:var(--ink);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial
+    }
+    .sidebar{
+      position:fixed;
+      inset:0 auto 0 0;
+      width:260px;
+      background:#1e1e1e;
+      color:#fff;
+      padding:20px 16px;
+      box-shadow:2px 0 20px rgba(0,0,0,.25)
+    }
+    .sidebar h2{margin:6px 0 16px}
 
-<title>Monthly Bracket Manager</title>
+    .nav-btn{
+      width:100%;
+      text-align:left;
+      padding:14px;
+      border:1px solid #2b3036;
+      background:#0f1720;
+      color:#e5e7eb;
+      border-radius:12px;
+      cursor:pointer;
+      margin:10px 0;
+      font:inherit
+    }
+    .nav-btn:hover{border-color:#3b424a}
 
-<style>
-* {
-    box-sizing: border-box;
-}
+    .nav-btn.active{
+      border-color:var(--lu-red);
+      box-shadow:0 0 0 3px rgba(177,16,16,.3)
+    }
+    .container{
+      margin-left:280px;
+      padding:32px 36px;
+      max-width:1100px
+    }
+    .page-title{
+      color:var(--lu-red);
+      margin:0 0 18px
+    }
+    .card{
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:22px;
+      box-shadow:0 6px 18px rgba(16,24,40,.06);
+      margin-bottom:22px
+    }
+    .card h3{margin:0 0 4px}
 
-body {
-    font-family: Arial, sans-serif;
-    background: #111827;
-    color: white;
-    margin: 0;
-    padding: 25px;
-}
+    .subtle{
+      color:var(--muted);
+      margin:0 0 14px;
+      font-size:.92rem
+    }
+    .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap
+    }
+    button.btn{
+      border:0;
+      border-radius:10px;
+      padding:9px 14px;
+      cursor:pointer;
+      font:inherit;
+      font-weight:600;
+      background:var(--lu-red);
+      color:#fff
+    }
+    button.btn:hover{background:var(--lu-red-dark)}
 
-.container {
-    max-width: 1000px;
-    margin: auto;
-}
+    button.btn.ghost{
+      background:#fff;
+      color:var(--ink);
+      border:1px solid var(--line)
+    }
+    button.btn.ghost:hover{background:#f3f4f6}
 
-h1, h2 {
-    text-align: center;
-}
+    button.btn.danger{
+      background:#fff;
+      color:var(--lu-red);
+      border:1px solid var(--lu-red)
+    }
+    button.btn:disabled{opacity:.45;cursor:not-allowed}
 
-h1 {
-    color: #ef4444;
-}
+    input[type=text],select{
+      padding:9px 11px;
+      border:1px solid #cfd3d8;
+      border-radius:10px;
+      font:inherit;
+      min-width:0
+    }
+    .tabs{display:flex;gap:6px;margin:10px 0 14px}
 
-.section {
-    background: #1f2937;
-    padding: 25px;
-    border-radius: 10px;
-    margin-bottom: 25px;
-}
-
-input, button {
-    padding: 10px;
-    border-radius: 5px;
-    border: none;
-}
-
-input {
-    background: #374151;
-    color: white;
-    width: 100%;
-    margin: 5px 0 12px;
-}
-
-button {
-    cursor: pointer;
-    background: #dc2626;
-    color: white;
-    margin: 5px;
-}
-
-button:hover {
-    background: #b91c1c;
-}
-
-.secondary {
-    background: #4b5563;
-}
-
-.success {
-    background: #15803d;
-}
-
-.danger {
-    background: #991b1b;
-}
-
-.contestant {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #374151;
-    padding: 10px;
-    margin: 5px 0;
-    border-radius: 5px;
-}
-
-.match {
-    background: #374151;
-    padding: 18px;
-    margin: 12px 0;
-    border-radius: 8px;
-}
-
-.match button {
-    width: 100%;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-}
-
-.status {
-    text-align: center;
-    margin: 15px;
-    color: #facc15;
-}
-
-.history {
-    background: #374151;
-    padding: 15px;
-    margin: 10px 0;
-    border-radius: 8px;
-}
-
-.hidden {
-    display: none;
-}
-
-label {
-    display: block;
-    margin-top: 10px;
-}
-
-@media(max-width: 600px) {
-    .grid {
-        grid-template-columns: 1fr;
+    .tab{
+      padding:7px 13px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:#fff;
+      cursor:pointer;
+      font:inherit
     }
 
-    body {
-        padding: 12px;
+    .tab[aria-selected=true]{
+      background:var(--ink);
+      color:#fff;
+      border-color:var(--ink)
     }
-}
-</style>
+    ul.songs{
+      list-style:none;
+      margin:0;
+      padding:0
+    }
+    ul.songs li{
+      display:flex
+      ;gap:12px;
+      align-items:center;
+      padding:10px 4px;
+      border-bottom:1px solid var(--line)
+    }
+    ul.songs li:last-child{border-bottom:0}
+
+    .song-name{
+      flex:1;
+      min-width:0;
+      overflow-wrap:anywhere
+    }
+    .song-name b{font-weight:600}
+
+    .count{
+      color:var(--muted);
+      font-size:.85rem;
+      white-space:nowrap
+    }
+    .match{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:12px;
+      margin:10px 0
+    }
+    .side{
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:4px 12px;
+      align-items:center;
+      margin:4px 0
+    }
+    .bar{
+      grid-column:1/-1;
+      height:6px;
+      border-radius:99px;
+      background:#eceef1;
+      overflow:hidden
+    }
+    .bar > i{
+      display:block;
+      height:100%;
+      background:var(--lu-red)
+    }
+    .winner-banner{
+      padding:12px 14px;
+      border-radius:12px;
+      background:#fdf2f2;
+      border:1px solid #f5c8c8;
+      margin-bottom:14px
+    }
+    .muted{color:var(--muted)}
+
+    details{margin-top:12px}
+
+    .toast{
+      position:fixed;
+      right:22px;
+      bottom:22px;
+      background:#111;
+      color:#fff;
+      padding:12px 14px;
+      border-radius:10px;
+      opacity:0;
+      transform:translateY(8px);
+      transition:.2s;
+      max-width:340px
+    }
+    .toast.show{
+      opacity:1;
+      transform:translateY(0)
+    }
+    @media (max-width:800px){.sidebar{position:static;width:auto;inset:auto}.container{margin-left:0;padding:18px}}
+  </style>
 </head>
-
 <body>
-
-<div class="container">
-
-<h1>Monthly Bracket Manager</h1>
-
-<p id="status" class="status">Loading bracket...</p>
-
-
-<!-- CREATE BRACKET -->
-
-<div class="section">
-
-<h2>Create New Bracket</h2>
-
-<label>Bracket Topic</label>
-<input id="topic" placeholder="Example: Favorite Video Game">
-
-<div class="grid">
-
-    <div>
-        <label>Month</label>
-        <select id="month" style="width:100%;padding:10px">
-            <option value="1">January</option>
-            <option value="2">February</option>
-            <option value="3">March</option>
-            <option value="4">April</option>
-            <option value="5">May</option>
-            <option value="6">June</option>
-            <option value="7">July</option>
-            <option value="8">August</option>
-            <option value="9">September</option>
-            <option value="10">October</option>
-            <option value="11">November</option>
-            <option value="12">December</option>
-        </select>
-    </div>
-
-    <div>
-        <label>Year</label>
-        <input type="number" id="year">
-    </div>
-
-</div>
-
-<label>Round Duration (Days)</label>
-<input type="number" id="duration" value="7" min="1">
-
-<label>Contestants</label>
-
-<div id="contestants"></div>
-
-<div class="grid">
-    <input id="newContestant" placeholder="Enter contestant name">
-
-    <button onclick="addContestant()">Add Contestant</button>
-</div>
-
-<label>
-    <input type="checkbox" id="newVoting" checked
-        style="width:auto">
-    Enable Voting
-</label>
-
-<button onclick="createBracket()" style="width:100%">
-    Create Bracket
-</button>
-
-</div>
-
-
-<!-- CURRENT BRACKET -->
-
-<div class="section">
-
-<h2>Current Tournament</h2>
-
-<div id="currentBracket">
-    No bracket found.
-</div>
-
-<div class="grid">
-
-    <button class="success" onclick="advanceRound()">
-        Advance Round
-    </button>
-
-    <button class="danger" onclick="resetBracket()">
-        Reset Bracket
-    </button>
-
-</div>
-
-<button class="secondary" onclick="loadBracket()">
-    Refresh Bracket
-</button>
-
-</div>
-
-
-<!-- EDIT SETTINGS -->
-
-<div class="section">
-
-<h2>Edit Bracket Settings</h2>
-
-<label>Topic</label>
-<input id="editTopic">
-
-<label>Round Duration (Days)</label>
-<input id="editDuration" type="number" min="1">
-
-<label>
-    <input type="checkbox" id="editVoting"
-        style="width:auto">
-    Voting Enabled
-</label>
-
-<button onclick="saveSettings()">
-    Save Settings
-</button>
-
-</div>
-
-
-<!-- ROUND HISTORY -->
-
-<div class="section">
-
-<h2>Previous Rounds</h2>
-
-<div id="roundHistory">
-    No previous rounds.
-</div>
-
-</div>
-
-
-<!-- PAST WINNERS -->
-
-<div class="section">
-
-<h2>Past Tournament Winners</h2>
-
-<button onclick="loadWinners()">
-    Refresh Winners
-</button>
-
-<div id="winners"></div>
-
-</div>
-
-</div>
-
-
-<script>
-
-/* =========================
-   API
-========================= */
-
-const API = "/api/bracket";
-
-let bracket = null;
-let contestantList = [];
-
-const statusElement = document.getElementById("status");
-
-function setStatus(message) {
-    statusElement.textContent = message;
-}
-
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
-}
-
-async function apiRequest(url, options = {}) {
-
-    const response = await fetch(API + url, {
-        credentials: "include",
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...options.headers
-        }
+  <aside class="sidebar">
+    <h2>ECAMS API</h2>
+    <button class="nav-btn" onclick="location.href='/'">Home</button>
+    <button class="nav-btn" onclick="location.href='/professors'">Professors</button>
+    <button class="nav-btn" onclick="location.href='/slides'">Slides</button>
+    <button class="nav-btn" onclick="location.href='/users'">Users</button>
+    <button class="nav-btn" onclick="location.href='/admin'">Admin Panel</button>
+    <button class="nav-btn active" onclick="location.href='/bracket'">Song of the Month</button>
+    <button class="nav-btn" onclick="location.href='/logout'">Logout</button>
+  </aside>
+
+  <main class="container">
+    <h1 class="page-title">Song of the Month</h1>
+
+    <section class="card" aria-labelledby="cur-h">
+      <h3 id="cur-h">Current bracket</h3>
+      <div id="current"><p class="muted">Loading…</p></div>
+    </section>
+
+    <section class="card" aria-labelledby="songs-h">
+      <h3 id="songs-h">Songs</h3>
+      <p class="subtle">Students suggest songs; approve the ones that are appropriate for the billboard. The most-suggested approved songs go into the next bracket.</p>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="songs"></div>
+      <form id="add-form" class="row" style="margin-top:16px">
+        <input type="text" id="add-title" placeholder="Song title" maxlength="100" required aria-label="Song title">
+        <input type="text" id="add-artist" placeholder="Artist" maxlength="100" required aria-label="Artist">
+        <button class="btn ghost" type="submit">Add as approved</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="win-h">
+      <h3 id="win-h">Past winners</h3>
+      <div id="winners"><p class="muted">Loading…</p></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // All text from students goes through h()/textContent, never innerHTML, so it can't run as code.
+    function h(tag, attrs, ...kids) {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs || {})) {
+        if (k === 'class') el.className = v;
+        else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+        else if (v === true) el.setAttribute(k, '');
+        else if (v !== false && v != null) el.setAttribute(k, v);
+      }
+      for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+      return el;
+    }
+    const $ = (id) => document.getElementById(id);
+    const toastEl = $('toast');
+    function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('show'), 2600); }
+
+    async function api(method, url, body) {
+      const res = await fetch(url, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+      if (res.status === 401) { location.href = '/auth/google'; throw new Error('Signing in…'); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+    const act = (fn, okMsg) => async () => { try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); await loadAll(); } catch (e) { toast(e.message); } };
+
+    const state = { tab: 'pending', selected: new Set(), lists: {}, roundDays: '7' };
+    const fmt = (d) => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const nameOf = (e) => h('span', { class: 'song-name' }, h('b', {}, e.title), ' – ', e.artist);
+
+    function renderCurrent(b) {
+      const box = $('current');
+      box.replaceChildren();
+      if (b.lastWinner) box.append(h('div', { class: 'winner-banner' }, h('b', {}, 'Last winner: '), `${b.lastWinner.title} – ${b.lastWinner.artist}`, h('span', { class: 'muted' }, ` (${b.lastWinner.topic})`)));
+
+      if (b.status !== 'voting') {
+        const approved = state.lists.approved?.filter((s) => !s.used) ?? [];
+        const sel = state.selected.size;
+        const okSel = [4, 8, 16].includes(sel);
+        const days = h('select', { id: 'round-days', 'aria-label': 'Days per round', onchange: (e) => { state.roundDays = e.target.value; } },
+          [3, 5, 7, 10, 14].map((n) => h('option', { value: n, selected: String(n) === state.roundDays }, `${n} days per round`)));
+        box.append(
+          h('p', {}, `No bracket is running. ${approved.length} approved song${approved.length === 1 ? '' : 's'} waiting (8 needed to start automatically).`),
+          h('div', { class: 'row' }, days,
+            h('button', { class: 'btn', disabled: approved.length < 8, onclick: act(() => api('POST', '/api/bracket/start', { size: 8, roundDays: Number(state.roundDays) }), 'Bracket started') }, 'Start with the top 8'),
+            h('button', { class: 'btn ghost', disabled: !okSel, title: okSel ? '' : 'Tick 4, 8 or 16 approved songs below', onclick: act(() => api('POST', '/api/bracket/start', { ids: [...state.selected], roundDays: Number(state.roundDays) }), 'Bracket started') }, `Start with ${sel} selected`)
+          ),
+          h('p', { class: 'subtle', style: 'margin-top:8px' }, 'To choose songs yourself, tick 4, 8 or 16 songs in the Approved list below.')
+        );
+        return;
+      }
+
+      box.append(
+        h('p', {}, h('b', {}, b.topic), ` — ${b.roundName} (round ${b.currentRound + 1} of ${b.totalRounds}). Voting closes ${fmt(b.roundEndsAt)}.`),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn ghost', onclick: () => confirm('Close this round now and move the winners on?') && act(() => api('POST', '/api/bracket/advance'), 'Round closed')() }, 'Close round now'),
+          h('button', { class: 'btn danger', onclick: () => confirm('Cancel this bracket? Votes so far are discarded and its songs go back to the approved list.') && act(() => api('DELETE', '/api/bracket/reset'), (r) => r.message)() }, 'Cancel bracket')
+        )
+      );
+      for (const m of b.matchups) {
+        const total = m.voteCounts[0] + m.voteCounts[1] || 1;
+        box.append(h('div', { class: 'match' }, m.entries.map((e, i) =>
+          h('div', { class: 'side' }, nameOf(e), h('span', { class: 'count' }, `${m.voteCounts[i]} vote${m.voteCounts[i] === 1 ? '' : 's'}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.round((m.voteCounts[i] / total) * 100)}%` }))))));
+      }
+      if (b.history.length) {
+        box.append(h('details', {}, h('summary', {}, 'Earlier rounds'), b.history.map((r) =>
+          h('div', {}, h('p', { class: 'subtle', style: 'margin:10px 0 4px' }, r.roundName),
+            r.results.map((x) => h('div', { class: 'muted' }, `${x.entries[0].title} ${x.votes[0]} – ${x.votes[1]} ${x.entries[1].title}  → ${x.entries[x.winner].title}${x.decidedBy === 'votes' ? '' : ` (tiebreak: ${x.decidedBy})`}`))))));
+      }
+    }
+
+    function renderTabs() {
+      const tabs = $('tabs');
+      tabs.replaceChildren(...['pending', 'approved', 'declined'].map((s) =>
+        h('button', { class: 'tab', role: 'tab', 'aria-selected': state.tab === s, onclick: () => { state.tab = s; renderTabs(); renderSongs(); } },
+          `${s[0].toUpperCase()}${s.slice(1)} (${state.lists[s]?.length ?? 0})`)));
+    }
+
+    function renderSongs() {
+      const list = state.lists[state.tab] ?? [];
+      const box = $('songs');
+      if (!list.length) { box.replaceChildren(h('p', { class: 'muted' }, `No ${state.tab} songs.`)); return; }
+      const review = (id, status) => act(() => api('PUT', `/api/bracket/songs/nominations/${id}`, { status }));
+      box.replaceChildren(h('ul', { class: 'songs' }, list.map((s) =>
+        h('li', {},
+          state.tab === 'approved' && !s.used ? h('input', { type: 'checkbox', 'aria-label': `Select ${s.title}`, checked: state.selected.has(s.id), onchange: (e) => { e.target.checked ? state.selected.add(s.id) : state.selected.delete(s.id); renderCurrent(state.current); } }) : null,
+          nameOf(s),
+          h('span', { class: 'count' }, `${s.count} suggestion${s.count === 1 ? '' : 's'}${s.used ? ' · in bracket' : ''}`),
+          s.used ? null : [
+            state.tab !== 'approved' ? h('button', { class: 'btn', onclick: review(s.id, 'approved') }, 'Approve') : null,
+            state.tab !== 'declined' ? h('button', { class: 'btn ghost', onclick: review(s.id, 'declined') }, 'Decline') : null,
+          ]))));
+    }
+
+    function renderWinners(list) {
+      $('winners').replaceChildren(list.length
+        ? h('ul', { class: 'songs' }, list.map((w) => h('li', {}, h('span', { class: 'song-name' }, h('b', {}, w.title), ' – ', w.artist), h('span', { class: 'count' }, w.topic))))
+        : h('p', { class: 'muted' }, 'No winners yet.'));
+    }
+
+    async function loadAll() {
+      const [b, pending, approved, declined, winners] = await Promise.all([
+        api('GET', '/api/bracket'),
+        api('GET', '/api/bracket/songs/nominations?status=pending'),
+        api('GET', '/api/bracket/songs/nominations?status=approved'),
+        api('GET', '/api/bracket/songs/nominations?status=declined'),
+        api('GET', '/api/bracket/winners'),
+      ]);
+      Object.assign(state, { current: b, lists: { pending, approved, declined } });
+      const live = new Set(approved.filter((s) => !s.used).map((s) => s.id));
+      for (const id of [...state.selected]) if (!live.has(id)) state.selected.delete(id);
+      renderCurrent(b); renderTabs(); renderSongs(); renderWinners(winners);
+    }
+
+    $('add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('POST', '/api/bracket/songs', { title: $('add-title').value, artist: $('add-artist').value });
+        e.target.reset(); toast('Song added'); state.tab = 'approved'; await loadAll();
+      } catch (err) { toast(err.message); }
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.error || "Request failed");
-    }
-
-    return data;
-}
-
-
-/* =========================
-   CONTESTANTS
-========================= */
-
-function addContestant() {
-
-    const input = document.getElementById("newContestant");
-
-    const name = input.value.trim();
-
-    if (!name) return;
-
-    if (contestantList.some(
-        item => item.toLowerCase() === name.toLowerCase()
-    )) {
-        alert("Contestant already exists.");
-        return;
-    }
-
-    contestantList.push(name);
-
-    input.value = "";
-
-    renderContestants();
-}
-
-function removeContestant(index) {
-
-    contestantList.splice(index, 1);
-
-    renderContestants();
-}
-
-function renderContestants() {
-
-    const container = document.getElementById("contestants");
-
-    container.innerHTML = contestantList.map((name, index) => `
-        <div class="contestant">
-            <span>${escapeHTML(name)}</span>
-
-            <button class="danger"
-                onclick="removeContestant(${index})">
-                Remove
-            </button>
-        </div>
-    `).join("");
-}
-
-
-/* =========================
-   CREATE BRACKET
-========================= */
-
-async function createBracket() {
-
-    const topic = document.getElementById("topic").value.trim();
-
-    const month = Number(document.getElementById("month").value);
-
-    const year = Number(document.getElementById("year").value);
-
-    const duration = Number(document.getElementById("duration").value);
-
-    const votingEnabled = document.getElementById("newVoting").checked;
-
-    if (!topic) {
-        alert("Enter a bracket topic.");
-        return;
-    }
-
-    if (contestantList.length < 2) {
-        alert("Add at least two contestants.");
-        return;
-    }
-
-    if (!Number.isInteger(duration) || duration < 1) {
-        alert("Enter a valid round duration.");
-        return;
-    }
-
-    try {
-
-        const data = await apiRequest("", {
-            method: "POST",
-
-            body: JSON.stringify({
-                topic,
-                month,
-                year,
-                contestants: contestantList,
-                roundDurationDays: duration,
-                votingEnabled
-            })
-        });
-
-        bracket = data;
-
-        contestantList = [];
-
-        renderContestants();
-
-        await loadBracket();
-
-        alert("Bracket created successfully!");
-
-    } catch (err) {
-        alert(err.message);
-    }
-}
-
-
-/* =========================
-   LOAD BRACKET
-========================= */
-
-async function loadBracket() {
-
-    try {
-
-        setStatus("Loading bracket...");
-
-        bracket = await apiRequest("");
-
-        renderBracket();
-
-        renderHistory();
-
-        setStatus(bracket
-            ? "Bracket loaded successfully."
-            : "No active bracket."
-        );
-
-    } catch (err) {
-
-        console.error(err);
-
-        setStatus("Failed to load bracket.");
-
-    }
-}
-
-
-/* =========================
-   RENDER BRACKET
-========================= */
-
-function renderBracket() {
-
-    const container = document.getElementById("currentBracket");
-
-    if (!bracket) {
-
-        container.innerHTML = "No bracket found.";
-
-        return;
-    }
-
-    document.getElementById("editTopic").value = bracket.topic;
-
-    document.getElementById("editDuration").value =
-        bracket.roundDurationDays;
-
-    document.getElementById("editVoting").checked =
-        bracket.votingEnabled;
-
-    if (bracket.tournamentEnded) {
-
-        container.innerHTML = `
-            <h2>${escapeHTML(bracket.topic)}</h2>
-
-            <h2 style="color:#22c55e">
-                Winner: ${escapeHTML(bracket.tournamentWinner)}
-            </h2>
-        `;
-
-        return;
-    }
-
-    const matchups = bracket.matchups || [];
-
-    let html = `
-        <h2>${escapeHTML(bracket.topic)}</h2>
-
-        <p>Round ${bracket.currentRound + 1}</p>
-
-        <p>Voting: ${bracket.votingEnabled ? "Enabled" : "Disabled"}</p>
-
-        <p>Round ends: ${
-            bracket.roundEnd
-                ? new Date(bracket.roundEnd).toLocaleString()
-                : "Not set"
-        }</p>
-    `;
-
-    matchups.forEach((match, index) => {
-
-        const [a, b] = match.pair;
-
-        const aVotes = match.votes?.[a] || 0;
-
-        const bVotes = b ? (match.votes?.[b] || 0) : 0;
-
-        html += `
-            <div class="match">
-
-                <h3>Match ${index + 1}</h3>
-
-                <p>${escapeHTML(a)} — ${aVotes} votes</p>
-
-                ${
-                    b
-                    ? `<p>${escapeHTML(b)} — ${bVotes} votes</p>`
-                    : `<p>Bye — automatically advances</p>`
-                }
-
-                ${
-                    bracket.votingEnabled && b
-                    ? `
-                        <button onclick="vote(${index}, ${JSON.stringify(a).replace(/</g, '\\u003c')})">
-                            Vote ${escapeHTML(a)}
-                        </button>
-
-                        <button onclick="vote(${index}, ${JSON.stringify(b).replace(/</g, '\\u003c')})">
-                            Vote ${escapeHTML(b)}
-                        </button>
-                    `
-                    : ""
-                }
-
-            </div>
-        `;
-    });
-
-    container.innerHTML = html;
-}
-
-
-/* =========================
-   VOTING
-========================= */
-
-async function vote(matchupIndex, choice) {
-
-    try {
-
-        const data = await apiRequest("/vote", {
-            method: "PUT",
-
-            body: JSON.stringify({
-                matchupIndex,
-                choice
-            })
-        });
-
-        bracket = data;
-
-        renderBracket();
-
-    } catch (err) {
-
-        alert(err.message);
-
-    }
-}
-
-
-/* =========================
-   SAVE SETTINGS
-========================= */
-
-async function saveSettings() {
-
-    try {
-
-        const topic = document.getElementById("editTopic").value.trim();
-
-        const duration = Number(
-            document.getElementById("editDuration").value
-        );
-
-        const votingEnabled =
-            document.getElementById("editVoting").checked;
-
-        if (!topic || !Number.isInteger(duration) || duration < 1) {
-            alert("Enter valid settings.");
-            return;
-        }
-
-        bracket = await apiRequest("", {
-            method: "PUT",
-
-            body: JSON.stringify({
-                topic,
-                roundDurationDays: duration,
-                votingEnabled
-            })
-        });
-
-        renderBracket();
-
-        alert("Settings saved!");
-
-    } catch (err) {
-
-        alert(err.message);
-
-    }
-}
-
-
-/* =========================
-   ADVANCE ROUND
-========================= */
-
-async function advanceRound() {
-
-    if (!confirm("Advance to the next round?")) return;
-
-    try {
-
-        bracket = await apiRequest("/advance", {
-            method: "POST"
-        });
-
-        renderBracket();
-
-        renderHistory();
-
-        alert(
-            bracket.tournamentEnded
-                ? "Tournament completed!"
-                : "Round advanced successfully!"
-        );
-
-    } catch (err) {
-
-        alert(err.message);
-
-    }
-}
-
-
-/* =========================
-   RESET BRACKET
-========================= */
-
-async function resetBracket() {
-
-    if (!confirm(
-        "Are you sure you want to reset the current bracket?"
-    )) return;
-
-    try {
-
-        await apiRequest("/reset", {
-            method: "DELETE"
-        });
-
-        bracket = null;
-
-        renderBracket();
-
-        renderHistory();
-
-        setStatus("Bracket reset.");
-
-    } catch (err) {
-
-        alert(err.message);
-
-    }
-}
-
-
-/* =========================
-   ROUND HISTORY
-========================= */
-
-function renderHistory() {
-
-    const container = document.getElementById("roundHistory");
-
-    if (!bracket || !bracket.roundHistory?.length) {
-
-        container.innerHTML = "No previous rounds.";
-
-        return;
-    }
-
-    container.innerHTML = bracket.roundHistory.map(round => {
-
-        let html = `
-            <div class="history">
-
-                <h3>${escapeHTML(round.name)}</h3>
-
-                <p>
-                    ${round.roundStart
-                        ? new Date(round.roundStart).toLocaleDateString()
-                        : ""}
-                    -
-                    ${round.roundEnd
-                        ? new Date(round.roundEnd).toLocaleDateString()
-                        : ""}
-                </p>
-        `;
-
-        round.matchups.forEach(match => {
-
-            const [a, b] = match.pair;
-
-            html += `
-                <p>
-                    ${escapeHTML(a)}
-                    (${match.votes?.[a] || 0})
-                    vs
-                    ${
-                        b
-                        ? `${escapeHTML(b)} (${match.votes?.[b] || 0})`
-                        : "BYE"
-                    }
-                </p>
-            `;
-        });
-
-        return html + "</div>";
-
-    }).join("");
-}
-
-
-/* =========================
-   PAST WINNERS
-========================= */
-
-async function loadWinners() {
-
-    try {
-
-        const winners = await apiRequest("/winners");
-
-        const container = document.getElementById("winners");
-
-        if (!winners.length) {
-
-            container.innerHTML = "No past winners.";
-
-            return;
-        }
-
-        container.innerHTML = winners.map(w => `
-            <div class="history">
-
-                <strong>${escapeHTML(w.topic)}</strong>
-
-                <p style="color:#22c55e">
-                    Winner: ${escapeHTML(w.winner)}
-                </p>
-
-                <small>
-                    ${new Date(w.completedAt).toLocaleDateString()}
-                </small>
-
-            </div>
-        `).join("");
-
-    } catch (err) {
-
-        alert(err.message);
-
-    }
-}
-
-
-/* =========================
-   INITIALIZATION
-========================= */
-
-const now = new Date();
-
-document.getElementById("month").value = now.getMonth() + 1;
-
-document.getElementById("year").value = now.getFullYear();
-
-loadBracket();
-
-loadWinners();
-
-</script>
-
+    loadAll().catch((e) => { $('current').replaceChildren(h('p', { class: 'muted' }, `Couldn’t load: ${e.message}`)); });
+  </script>
 </body>
 </html>

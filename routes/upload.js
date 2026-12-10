@@ -10,6 +10,8 @@ and upload/submission date tracking.
 import express from 'express';
 import multer from 'multer';
 import { Readable } from 'stream';
+import { sendEmail } from './email.js';
+
 
 const router = express.Router();
 
@@ -123,6 +125,15 @@ router.post(
         expiresAt = Date.now() + 70 * 24 * 60 * 60 * 1000
       } = req.body;
 
+      const uploaderEmail = String(email).trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(uploaderEmail)) {
+    return res.status(400).json({
+        error: 'A valid email address is required.'
+    });
+      }
+
+      const addToCalendar = req.body.addToCalendar === 'true';
       let parsedExpiry;
 
       if (typeof expiresAt === 'number') {
@@ -202,13 +213,54 @@ if (eventDate) {
             description,
             department: 'N/A',
             notes,
-            email,
+            email: uploaderEmail,
             eventDate: parsedEventDate,
+            addToCalendar,
             approved: false,
             approvedBy: '',
             displayOrder: 0,
             expiresAt: parsedExpiry,
           });
+          // Send confirmation email to the uploader and notification to ECaMS
+          const emailResults = await Promise.allSettled([
+           sendEmail(
+          uploaderEmail,
+          'ECaMS Flyer Submission Received',
+          `Hello,
+
+          Your flyer "${finalFilename}" has been successfully submitted.
+
+          Your submission is currently pending administrator approval.
+
+          We will notify you when your flyer has been reviewed.
+
+          Thank you for submitting to ECaMS!`
+          ),
+
+        sendEmail(
+        process.env.ADMIN_EMAIL || 'ecamsbb@gmail.com',
+        'New ECaMS Flyer Submission - Approval Required',
+        `A new flyer has been submitted and is awaiting approval.
+
+        Filename: ${finalFilename}
+        Uploader Email: ${uploaderEmail}
+        Description: ${description || 'None'}
+        Notes: ${notes || 'None'}
+        Event Date: ${eventDate || 'Not provided'}
+        Submitted At: ${submittedAt.toLocaleString()}
+
+        Please log in to the ECaMS Billboard administration page to review this submission.`
+        )
+        ]);
+
+        emailResults.forEach((result, index) => {
+        if (result.status === 'rejected') {
+        console.error(
+            index === 0 ? 'Uploader email failed:' : 'Admin notification failed:',
+            result.reason
+        );
+    }
+});
 
           return res.status(201).json({
             file,
@@ -216,6 +268,7 @@ if (eventDate) {
             metadata: {
               description,
               notes,
+              addToCalendar,
               email,
               eventDate: parsedEventDate,
               approved: false,
@@ -239,5 +292,207 @@ if (eventDate) {
     }
   }
 );
+
+
+router.post('/screenshot', checkSubmissionsEnabled, express.json(), async (req, res) => {
+  const db = req.app.locals.db;
+  const gfsBucket = req.app.locals.gfsBucket;
+
+  if (!db || !gfsBucket) {
+    return res.status(500).json({ error: 'Database not ready. Please try again later.' });
+  }
+
+  if (!process.env.SNAPRENDER_API_KEY) {
+    console.error('SNAPRENDER_API_KEY is not set.');
+    return res.status(500).json({ error: 'Screenshot service is not configured.' });
+  }
+
+  const { url, description = '', notes = '', email = '' } = req.body || {};
+
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return res.status(400).json({ error: 'Please provide a valid URL.' });
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    return res.status(400).json({ error: 'Only http(s) URLs are allowed.' });
+  }
+
+  try {
+    const apiUrl =
+      'https://app.snap-render.com/v1/screenshot?' +
+      new URLSearchParams({
+        url: parsed.href,
+        format: 'jpeg',
+        width: '1080',
+        height: '1080', 
+        quality: '85',
+        delay: '1000',
+        block_cookie_banners: 'true',
+        block_ads: 'true',
+      });
+
+    const response = await fetch(apiUrl, {
+      headers: { 'X-API-Key': process.env.SNAPRENDER_API_KEY },
+      signal: AbortSignal.timeout(45000),
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`SnapRender returned ${response.status} ${detail}`.trim());
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+
+    if (buffer.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Screenshot is larger than 5 MB.' });
+    }
+
+    const submittedAt = new Date();
+    const hostname = parsed.hostname.replace(/[^\w.\-]/g, '_');
+    const finalFilename = `screenshot-${hostname}-${Date.now()}.jpg`;
+
+    const uploadStream = gfsBucket.openUploadStream(finalFilename, {
+      contentType: 'image/jpeg',
+    });
+
+    await new Promise((resolve, reject) => {
+      Readable.from(buffer).pipe(uploadStream).on('finish', resolve).on('error', reject);
+    });
+
+    const file = await db.collection('slides.files').findOne({ _id: uploadStream.id });
+
+    if (!file) {
+      return res.status(500).json({ error: 'Image upload failed' });
+    }
+
+    await db.collection('Slides').insertOne({
+      filename: file.filename,
+      contentType: file.contentType,
+      length: file.length,
+      uploadDate: file.uploadDate,
+      submittedAt,
+      fileId: file._id,
+      description,
+      department: 'N/A',
+      notes,
+      email,
+      eventDate: null,
+      approved: true,
+      approvedBy: 'SUBMITTED VIA API SCREENSHOT',
+      displayOrder: 0,
+      expiresAt: new Date(Date.now() + 70 * 24 * 60 * 60 * 1000),
+    });
+
+    return res.status(201).json({
+      file,
+      message: 'Screenshot uploaded successfully',
+      metadata: { description, notes, email, approved: false, approvedBy: '', submittedAt },
+    });
+  } catch (err) {
+    console.error('Screenshot failed:', err);
+    return res.status(500).json({ error: 'Failed to capture screenshot.', details: err.message });
+  }
+});
+
+
+const AUTO_APPROVER = 'SUBMITTED VIA API SCREENSHOT';
+const AUTO_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+router.post('/screenshot/auto', async (req, res) => {
+  const db = req.app.locals.db;
+  const gfsBucket = req.app.locals.gfsBucket;
+
+  if (!db || !gfsBucket) {
+    return res.status(500).json({ error: 'Database not ready.' });
+  }
+  if (!process.env.SNAPRENDER_API_KEY) {
+    return res.status(500).json({ error: 'Screenshot service is not configured.' });
+  }
+
+  try {
+    // All calendar slides, newest first
+    const olds = await db
+      .collection('Slides')
+      .find({ approvedBy: AUTO_APPROVER })
+      .sort({ submittedAt: -1 })
+      .toArray();
+    const newest = olds[0];
+
+    if (newest?.submittedAt && Date.now() - new Date(newest.submittedAt).getTime() < AUTO_MAX_AGE_MS) {
+      return res.status(200).json({ message: 'Slide not older than 1 day.' });
+    }
+
+    // Take the screenshot
+    const apiUrl =
+      'https://app.snap-render.com/v1/screenshot?' +
+      new URLSearchParams({
+        url: 'https://mango-water-0e83db20f.7.azurestaticapps.net/calendar',
+        format: 'jpeg',
+        width: '1080',
+        height: '1080', 
+        quality: '85',
+        delay: '3000', 
+      });
+
+    const response = await fetch(apiUrl, {
+      headers: { 'X-API-Key': process.env.SNAPRENDER_API_KEY },
+      signal: AbortSignal.timeout(45000),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`SnapRender returned ${response.status} ${detail}`.trim());
+    }
+
+   const buffer = Buffer.from(await response.arrayBuffer());
+
+    // Save the new image
+    const uploadStream = gfsBucket.openUploadStream(`auto-screenshot-${Date.now()}.jpg`, {
+      contentType: 'image/jpeg',
+    });
+    await new Promise((resolve, reject) => {
+      Readable.from(buffer).pipe(uploadStream).on('finish', resolve).on('error', reject);
+    });
+    const file = await db.collection('slides.files').findOne({ _id: uploadStream.id });
+    if (!file) throw new Error('Image upload failed');
+
+    // Create the new slide first, so a failure never leaves you with nothing.
+    // It keeps the old slide's department and position.
+    await db.collection('Slides').insertOne({
+      filename: file.filename,
+      contentType: file.contentType,
+      length: file.length,
+      uploadDate: file.uploadDate,
+      submittedAt: new Date(),
+      fileId: file._id,
+      description: 'Auto-refreshing screenshot',
+      department: newest?.department || 'N/A',
+      notes: '',
+      email: '',
+      eventDate: null,
+      approved: true,
+      approvedBy: 'SUBMITTED VIA API SCREENSHOT',
+      displayOrder: newest?.displayOrder ?? 0,
+      expiresAt: new Date(Date.now() + 70 * 24 * 60 * 60 * 1000),
+    });
+
+    // Purge the old calendar slide(s) and their images
+    for (const old of olds) {
+      await db.collection('Slides').deleteOne({ _id: old._id });
+      await gfsBucket.delete(old.fileId).catch((e) =>
+        console.error('Could not delete old image:', e.message)
+      );
+    }
+
+    return res.status(newest ? 200 : 201).json({
+      message: newest ? 'Calendar slide replaced.' : 'Calendar slide created.',
+      fileId: file._id,
+    });
+  } catch (err) {
+    console.error('Auto screenshot failed:', err);
+    return res.status(500).json({ error: 'Failed to refresh screenshot.', details: err.message });
+  }
+});
 
 export default router;
